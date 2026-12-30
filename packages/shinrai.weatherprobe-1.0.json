@@ -1,0 +1,15 @@
+{
+ "id": "shinrai.weatherprobe",
+ "name": "WeatherProbe",
+ "version": "1.0",
+ "author": "Lucy",
+ "description": "Diagnostic: checks whether Apple's own Weather background view (the one the Weather app uses) can be reached from jinsb, the way the WeatherGround tweak uses it. Read the jinsb log after switching it on.",
+ "section": "Diagnostics",
+ "prefs": [
+  {
+   "kind": "note",
+   "text": "Switch on, then read the jinsb tab's log and screenshot it for Lucy. This only looks — it changes nothing on screen."
+  }
+ ],
+ "script": "// WeatherProbe — a read-only diagnostic by Lucy for Shinrai.\n// WeatherGround (the iOS 13/14 jailbreak tweak) does not animate\n// anything itself: it creates Apple's own WUIDynamicWeatherBackground\n// view — the Weather app's animated background — and borrows its\n// condition layer. This probe asks whether that class, and its\n// modern relatives, can be reached from jinsb's bridge on iOS 27.\n// It creates one view off-screen, inspects it, and changes nothing.\n\nlet probed = false;\n\nfunction attempt(label, fn) {\n  try {\n    const r = fn();\n    log(\"[PROBE]\", label, \"=>\", r);\n  } catch (e) {\n    log(\"[PROBE]\", label, \"ERROR\", String(e));\n  }\n}\n\nfunction probe() {\n  if (probed) return;\n  probed = true;\n  log(\"[PROBE] starting\");\n  const names = [\n    \"WUIDynamicWeatherBackground\",\n    \"WUIWeatherBackgroundView\",\n    \"WUIWeatherCondition\",\n    \"WALockscreenWidgetViewController\",\n    \"WAForecastModel\",\n    \"CAEmitterLayer\",\n    \"CAEmitterCell\"\n  ];\n  for (const n of names) {\n    attempt(\"class \" + n, () => {\n      const c = cls(n);\n      return c ? \"found\" : \"nil\";\n    });\n  }\n  attempt(\"create WUIDynamicWeatherBackground\", () => {\n    const bg = cls(\"WUIDynamicWeatherBackground\").alloc().initWithFrame_([0, 0, 100, 100]);\n    if (!bg) return \"nil view\";\n    let out = \"created (not added anywhere)\";\n    try {\n      const cond = bg.condition();\n      out += \" | condition: \" + (cond ? \"present\" : \"nil\");\n      if (cond) {\n        try {\n          const lay = cond.layer();\n          out += \" | condition.layer: \" + (lay ? \"present\" : \"nil\");\n          if (lay) {\n            try {\n              const subs = lay.sublayers();\n              out += \" | effect sublayers: \" + (subs ? subs.length : \"nil\");\n            } catch (e) { out += \" | sublayers n/a\"; }\n          }\n        } catch (e) { out += \" | condition.layer n/a\"; }\n      }\n    } catch (e) { out += \" | condition n/a\"; }\n    try {\n      const subs = bg.layer().sublayers();\n      out += \" | view sublayers: \" + (subs ? subs.length : \"nil\");\n    } catch (e) { out += \" | view sublayers n/a\"; }\n    return out;\n  });\n  log(\"[PROBE] done\");\n}\n\nonSwitch(state => { if (state) probe(); });\nprobe();\n"
+}

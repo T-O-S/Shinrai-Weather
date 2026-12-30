@@ -5,24 +5,34 @@
   {
    "id": "shinrai.rain",
    "name": "Rain",
-   "version": "1.4",
+   "version": "1.5",
    "author": "Lucy",
    "description": "Rain over the Home Screen in the style of the Apple Weather app: thin, fast, slanted streaks. Made for Tekyji's Duo.",
    "section": "Home Screen",
-   "file": "packages/shinrai.rain-1.4.json",
-   "sha256": "00be7bb4143f786980332919fa1060bc87f8a8dbf5a48207cc8f9a608f2a6d28",
+   "file": "packages/shinrai.rain-1.5.json",
+   "sha256": "5dadf690f9e126e5eb5eb0441e4735f0fda1dfad5dcb50edd8f870e231bc6906",
    "icon": "icons/shinrai.rain.png"
   },
   {
    "id": "shinrai.thunderstorm",
    "name": "Thunderstorm",
-   "version": "1.4",
+   "version": "1.5",
    "author": "Lucy",
    "description": "A thunderstorm over the Home Screen in the style of the Apple Weather app: dense fast rain with lightning flashes. Made for Tekyji's Duo.",
    "section": "Home Screen",
-   "file": "packages/shinrai.thunderstorm-1.4.json",
-   "sha256": "9ee2d18a4252030865f1d5598607eae38a7d0bd2aa3c34567b6cbb98d0177964",
+   "file": "packages/shinrai.thunderstorm-1.5.json",
+   "sha256": "883a7c5816b3ca0587ca5e8891a8ef01effa306e4e30ae77d651510826fda84a",
    "icon": "icons/shinrai.thunderstorm.png"
+  },
+  {
+   "id": "shinrai.weatherprobe",
+   "name": "WeatherProbe",
+   "version": "1.0",
+   "author": "Lucy",
+   "description": "Diagnostic: checks whether Apple's own Weather background view (the one the Weather app uses) can be reached from jinsb, the way the WeatherGround tweak uses it. Read the jinsb log after switching it on.",
+   "section": "Diagnostics",
+   "file": "packages/shinrai.weatherprobe-1.0.json",
+   "sha256": "3a17aac0f54e77d954bacc6b7f5f7e2da9f20a727936d2d2b8c6bcee65faf989"
   }
  ],
  "icon": "icon.png"
