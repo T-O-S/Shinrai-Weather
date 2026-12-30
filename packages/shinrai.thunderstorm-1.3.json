@@ -1,0 +1,47 @@
+{
+ "id": "shinrai.thunderstorm",
+ "name": "Thunderstorm",
+ "version": "1.3",
+ "author": "Lucy",
+ "description": "A thunderstorm over the Home Screen in the style of the Apple Weather app: dense fast rain with lightning flashes. Made for Tekyji's Duo.",
+ "section": "Home Screen",
+ "prefs": [
+  {
+   "default": 170,
+   "key": "count",
+   "kind": "slider",
+   "max": 260,
+   "min": 20,
+   "step": 10,
+   "title": "Raindrops"
+  },
+  {
+   "default": 85,
+   "key": "speed",
+   "kind": "slider",
+   "max": 100,
+   "min": 10,
+   "step": 5,
+   "title": "Fall speed"
+  },
+  {
+   "default": -14,
+   "key": "wind",
+   "kind": "slider",
+   "max": 60,
+   "min": -60,
+   "step": 5,
+   "title": "Wind"
+  },
+  {
+   "default": 50,
+   "key": "lightning",
+   "kind": "slider",
+   "max": 100,
+   "min": 0,
+   "step": 5,
+   "title": "Lightning"
+  }
+ ],
+ "script": "// Thunderstorm — heavy rain with lightning over the Home Screen,\n// in the style of the Apple Weather app's thunderstorm: dense fast\n// streaks and bright flashes. By Lucy for Shinrai. v1.3\n// The Duo keeps TWO Home Screens, one per display (466 pt folded,\n// 669 pt unfolded). v1.2 took only the first icon list it found and\n// rained on the folded screen while Tekyji was looking at the other.\n// v1.3 puts one layer in every window that hosts an icon list —\n// both Home Screens — and nowhere else: a window with no icon list\n// (apps, the keyboard) can never get a layer. Sizes come from the\n// windows' own frames.\n\nlet on = true;\nlet layers = [];\nlet flashSteps = null; // [[alpha, secondsLeft], ...] while a flash is playing\nlet flashWait = 4;     // seconds until the next flash\nlet lastSig = \"\";\nlet lastTune = \"\";\nlet ticks = 0;\n\nfunction num(key, dflt) {\n  const v = Number(pref(key));\n  return isNaN(v) ? dflt : v;\n}\n\nfunction homeHosts() {\n  const lists = views(\"SBIconListView\") || [];\n  const seen = {};\n  const hosts = [];\n  for (const icons of lists) {\n    let host = null, f = null;\n    try {\n      const w = icons.window();\n      if (w) { const wf = w.frame(); if (wf && wf[2] > 100 && wf[3] > 100) { host = w; f = wf; } }\n    } catch (e) { }\n    if (!host) {\n      let v = icons, top = null;\n      for (let i = 0; i < 14; i++) {\n        let sv = null;\n        try { sv = v.superview(); } catch (e) { }\n        if (!sv) break;\n        top = sv; v = sv;\n      }\n      if (top) {\n        try { const tf = top.frame(); if (tf && tf[2] > 100 && tf[3] > 100) { host = top; f = tf; } } catch (e) { }\n      }\n    }\n    if (!host || !f) continue;\n    const sig = f[2] + \"x\" + f[3];\n    if (seen[sig]) continue;\n    seen[sig] = true;\n    hosts.push([host, f]);\n  }\n  return hosts;\n}\n\nfunction signature(hosts) {\n  return hosts.map(pair => pair[1][2] + \"x\" + pair[1][3]).join(\"|\");\n}\n\nfunction tuneKey() { return [num(\"count\", 170), num(\"speed\", 85), num(\"wind\", -14), num(\"lightning\", 50)].join(\"/\"); }\n\nfunction makeDrop(W, H, color, tilt) {\n  const near = Math.random() < 0.35;\n  const len = near ? 30 + Math.random() * 18 : 18 + Math.random() * 12;\n  const wdt = near ? 1.8 : 1.2;\n  const v = cls(\"UIView\").alloc().initWithFrame_([0, 0, wdt, len]);\n  v.setBackgroundColor_(color);\n  v.setAlpha_(near ? 0.35 + Math.random() * 0.20 : 0.20 + Math.random() * 0.18);\n  v.setUserInteractionEnabled_(false);\n  const c = Math.cos(tilt), s = Math.sin(tilt);\n  try { v.setTransform_([c, s, -s, c, 0, 0]); } catch (e) { }\n  return {\n    v: v,\n    x: Math.random() * (W + 80) - 40,\n    y: Math.random() * H,\n    len: len,\n    w: wdt,\n    spd: 0.75 + Math.random() * 0.55\n  };\n}\n\nfunction newFlashPattern() {\n  const steps = [];\n  steps.push([0.35 + Math.random() * 0.25, 0.05 + Math.random() * 0.04]);\n  steps.push([0.05, 0.04 + Math.random() * 0.05]);\n  if (Math.random() < 0.55) { // a second, stronger crack\n    steps.push([0.55 + Math.random() * 0.3, 0.06 + Math.random() * 0.05]);\n    steps.push([0.15, 0.05]);\n  }\n  steps.push([0, 0.01]);\n  return steps;\n}\n\nfunction setup() {\n  const hosts = homeHosts();\n  if (!hosts.length) { layers = []; lastSig = \"\"; return false; }\n  for (const L of layers) { try { L.box.removeFromSuperview(); } catch (e) { } }\n  layers = [];\n  flashSteps = null;\n  lastSig = signature(hosts);\n  lastTune = tuneKey();\n  let color;\n  try { color = cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.72, 0.84, 1.0, 1.0); }\n  catch (e) { color = cls(\"UIColor\").whiteColor(); }\n  const speed = num(\"speed\", 85) / 25;\n  const dx = num(\"wind\", -14) * 0.06 * speed;\n  const tilt = Math.atan2(-dx, 15 * speed);\n  const n = Math.round(num(\"count\", 170));\n  for (const pair of hosts) {\n    const win = pair[0], W = pair[1][2], H = pair[1][3];\n    const box = cls(\"UIView\").alloc().initWithFrame_([0, 0, W, H]);\n    box.setUserInteractionEnabled_(false);\n    box.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    box.setHidden_(!on);\n    win.addSubview_(box);\n    const drops = [];\n    for (let i = 0; i < n; i++) {\n      const d = makeDrop(W, H, color, tilt);\n      box.addSubview_(d.v);\n      drops.push(d);\n    }\n    const flash = cls(\"UIView\").alloc().initWithFrame_([0, 0, W, H]);\n    flash.setBackgroundColor_(cls(\"UIColor\").whiteColor());\n    flash.setAlpha_(0);\n    flash.setUserInteractionEnabled_(false);\n    box.addSubview_(flash); // added last, so it sits over the rain\n    layers.push({ box: box, drops: drops, flash: flash, W: W, H: H });\n  }\n  log(\"Thunderstorm:\", n, \"drops x\", layers.length, \"Home Screen(s)\", lastSig);\n  return true;\n}\n\nsetup();\n\nevery(0.04, () => {\n  ticks++;\n  if (!layers.length) { if (ticks % 25 === 0) setup(); return; }\n  if (ticks % 25 === 0) {\n    const hosts = homeHosts();\n    if (!hosts.length || signature(hosts) !== lastSig) { setup(); return; }\n  }\n  if (!on) return;\n  const speed = num(\"speed\", 85) / 25;\n  const dx = num(\"wind\", -14) * 0.06 * speed;\n  for (const L of layers) {\n    for (const d of L.drops) {\n      d.y += speed * 15 * d.spd;\n      d.x += dx * d.spd;\n      if (d.y > L.H + 30) { d.y = -30 - Math.random() * 50; d.x = Math.random() * (L.W + 120) - 60; }\n      if (d.x < -50) d.x += L.W + 100; else if (d.x > L.W + 50) d.x -= L.W + 100;\n      d.v.setFrame_([d.x, d.y, d.w, d.len]);\n    }\n  }\n  const freq = num(\"lightning\", 50);\n  if (freq > 0) {\n    if (flashSteps) {\n      const step = flashSteps[0];\n      for (const L of layers) L.flash.setAlpha_(step[0]);\n      step[1] -= 0.04;\n      if (step[1] <= 0) {\n        flashSteps.shift();\n        if (!flashSteps.length) { flashSteps = null; for (const L of layers) L.flash.setAlpha_(0); }\n      }\n    } else {\n      flashWait -= 0.04;\n      if (flashWait <= 0) {\n        flashSteps = newFlashPattern();\n        flashWait = (18 - freq * 0.15) * (0.5 + Math.random());\n      }\n    }\n  } else if (flashSteps) {\n    flashSteps = null;\n    for (const L of layers) L.flash.setAlpha_(0);\n  }\n});\n\nonSwitch(state => { on = state; for (const L of layers) L.box.setHidden_(!on); });\nonPrefs(() => { if (tuneKey() !== lastTune) setup(); });\n"
+}
