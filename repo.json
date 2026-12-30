@@ -5,23 +5,23 @@
   {
    "id": "shinrai.rain",
    "name": "Rain",
-   "version": "1.5",
+   "version": "1.6",
    "author": "Lucy",
    "description": "Rain over the Home Screen in the style of the Apple Weather app: thin, fast, slanted streaks. Made for Tekyji's Duo.",
    "section": "Home Screen",
-   "file": "packages/shinrai.rain-1.5.json",
-   "sha256": "5dadf690f9e126e5eb5eb0441e4735f0fda1dfad5dcb50edd8f870e231bc6906",
+   "file": "packages/shinrai.rain-1.6.json",
+   "sha256": "cec8908b57dd563b301ae3bd78421c478f1869dc39e76bf5dc9c4cf451a65f82",
    "icon": "icons/shinrai.rain.png"
   },
   {
    "id": "shinrai.thunderstorm",
    "name": "Thunderstorm",
-   "version": "1.5",
+   "version": "1.6",
    "author": "Lucy",
    "description": "A thunderstorm over the Home Screen in the style of the Apple Weather app: dense fast rain with lightning flashes. Made for Tekyji's Duo.",
    "section": "Home Screen",
-   "file": "packages/shinrai.thunderstorm-1.5.json",
-   "sha256": "883a7c5816b3ca0587ca5e8891a8ef01effa306e4e30ae77d651510826fda84a",
+   "file": "packages/shinrai.thunderstorm-1.6.json",
+   "sha256": "d4fab4bc0fdfc487b2d96258f41acf0e69c7f5033b4bd730493b0598fd7d6cd2",
    "icon": "icons/shinrai.thunderstorm.png"
   },
   {
