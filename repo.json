@@ -27,12 +27,12 @@
   {
    "id": "shinrai.weatherprobe",
    "name": "WeatherProbe",
-   "version": "1.2",
+   "version": "1.3",
    "author": "Lucy",
-   "description": "Visible emitter test: v1.6 built clean but no rain showed. Switch this ON and look at the Home Screen — red squares should drift from the centre, green squares should fall from the top. Screenshot what you see (or don't) plus the log.",
+   "description": "UIImageView test: Core Animation objects attach but never draw through this bridge. This tests the last native route — a UIImageView cycling image frames by itself. Switch ON and look at the Home Screen centre: one square should cycle colours, one stays red.",
    "section": "Diagnostics",
-   "file": "packages/shinrai.weatherprobe-1.2.json",
-   "sha256": "464880b051ad6b31077d7356b88cb5f615f49597fef2c096586abf6d7e7681a4"
+   "file": "packages/shinrai.weatherprobe-1.3.json",
+   "sha256": "a8a4f5a86d31d95be01e45566a07be7044cead72f0faed2ca389cb0ecad2e21d"
   }
  ],
  "icon": "icon.png"
