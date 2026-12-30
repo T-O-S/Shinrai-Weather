@@ -1,0 +1,47 @@
+{
+ "id": "shinrai.thunderstorm",
+ "name": "Thunderstorm",
+ "version": "1.4",
+ "author": "Lucy",
+ "description": "A thunderstorm over the Home Screen in the style of the Apple Weather app: dense fast rain with lightning flashes. Made for Tekyji's Duo.",
+ "section": "Home Screen",
+ "prefs": [
+  {
+   "default": 130,
+   "key": "count",
+   "kind": "slider",
+   "max": 220,
+   "min": 60,
+   "step": 10,
+   "title": "Raindrops"
+  },
+  {
+   "default": 85,
+   "key": "speed",
+   "kind": "slider",
+   "max": 100,
+   "min": 10,
+   "step": 5,
+   "title": "Fall speed"
+  },
+  {
+   "default": -16,
+   "key": "wind",
+   "kind": "slider",
+   "max": 60,
+   "min": -60,
+   "step": 5,
+   "title": "Wind"
+  },
+  {
+   "default": 50,
+   "key": "lightning",
+   "kind": "slider",
+   "max": 100,
+   "min": 0,
+   "step": 5,
+   "title": "Lightning"
+  }
+ ],
+ "script": "// Thunderstorm — heavy rain with lightning over the Home Screen,\n// in the style of the Apple Weather app's thunderstorm: dense fast\n// streaks and bright flashes. By Lucy for Shinrai. v1.4\n// v1.4 rebuilds the engine. v1.3 moved every drop on its own, 25\n// times a second — hundreds of little views phoning home through\n// the bridge, which is what made the phone lag, and the short\n// sparse ticks never read as rain. Now each Home Screen gets two\n// pre-built sheets of long streaks (a far sheet, a near sheet)\n// that simply scroll, like a film strip: a handful of bridge calls\n// a second instead of thousands, and the streaks are longer,\n// thinner and faster. One sheet set per Home Screen window (the\n// Duo has two, 466 pt folded and 669 pt unfolded); a window with\n// no icon list — apps, the keyboard — can never get a layer.\n\nlet on = true;\nlet layers = [];\nlet flashSteps = null; // [[alpha, secondsLeft], ...] while a flash is playing\nlet flashWait = 4;     // seconds until the next flash\nlet lastSig = \"\";\nlet lastTune = \"\";\nlet ticks = 0;\nconst DT = 0.02;\n\nfunction num(key, dflt) {\n  const v = Number(pref(key));\n  return isNaN(v) ? dflt : v;\n}\n\nfunction homeHosts() {\n  const lists = views(\"SBIconListView\") || [];\n  const seen = {};\n  const hosts = [];\n  for (const icons of lists) {\n    let host = null, f = null;\n    try {\n      const w = icons.window();\n      if (w) { const wf = w.frame(); if (wf && wf[2] > 100 && wf[3] > 100) { host = w; f = wf; } }\n    } catch (e) { }\n    if (!host) {\n      let v = icons, top = null;\n      for (let i = 0; i < 14; i++) {\n        let sv = null;\n        try { sv = v.superview(); } catch (e) { }\n        if (!sv) break;\n        top = sv; v = sv;\n      }\n      if (top) {\n        try { const tf = top.frame(); if (tf && tf[2] > 100 && tf[3] > 100) { host = top; f = tf; } } catch (e) { }\n      }\n    }\n    if (!host || !f) continue;\n    const sig = f[2] + \"x\" + f[3];\n    if (seen[sig]) continue;\n    seen[sig] = true;\n    hosts.push([host, f]);\n  }\n  return hosts;\n}\n\nfunction signature(hosts) {\n  return hosts.map(pair => pair[1][2] + \"x\" + pair[1][3]).join(\"|\");\n}\n\nfunction tuneKey() { return [num(\"count\", 130), num(\"speed\", 85), num(\"wind\", -16), num(\"lightning\", 50)].join(\"/\"); }\n\nfunction makeSheet(W, H, color, tilt, count, aMin, aMax, lenMin, lenMax, wdt, startY) {\n  const sheet = cls(\"UIView\").alloc().initWithFrame_([0, startY, W, 2 * H]);\n  sheet.setUserInteractionEnabled_(false);\n  sheet.setBackgroundColor_(cls(\"UIColor\").clearColor());\n  const c = Math.cos(tilt), s = Math.sin(tilt);\n  for (let i = 0; i < count; i++) {\n    const x = Math.random() * (W + 20) - 10;\n    const y = Math.random() * H;\n    for (let k = 0; k < 2; k++) {\n      const len = lenMin + Math.random() * (lenMax - lenMin);\n      const v = cls(\"UIView\").alloc().initWithFrame_([x, y + k * H, wdt, len]);\n      v.setBackgroundColor_(color);\n      v.setAlpha_(aMin + Math.random() * (aMax - aMin));\n      v.setUserInteractionEnabled_(false);\n      try { v.setTransform_([c, s, -s, c, 0, 0]); } catch (e) { }\n      sheet.addSubview_(v);\n    }\n  }\n  return { v: sheet, y: startY };\n}\n\nfunction newFlashPattern() {\n  const steps = [];\n  steps.push([0.35 + Math.random() * 0.25, 0.05 + Math.random() * 0.04]);\n  steps.push([0.05, 0.04 + Math.random() * 0.05]);\n  if (Math.random() < 0.55) { // a second, stronger crack\n    steps.push([0.55 + Math.random() * 0.3, 0.06 + Math.random() * 0.05]);\n    steps.push([0.15, 0.05]);\n  }\n  steps.push([0, 0.01]);\n  return steps;\n}\n\nfunction setup() {\n  const hosts = homeHosts();\n  if (!hosts.length) { layers = []; lastSig = \"\"; return false; }\n  for (const L of layers) { try { L.box.removeFromSuperview(); } catch (e) { } }\n  layers = [];\n  flashSteps = null;\n  lastSig = signature(hosts);\n  lastTune = tuneKey();\n  let color;\n  try { color = cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.72, 0.84, 1.0, 1.0); }\n  catch (e) { color = cls(\"UIColor\").whiteColor(); }\n  const total = Math.round(num(\"count\", 130));\n  const speedPref = num(\"speed\", 85);\n  const tilt = -num(\"wind\", -16) * 0.006;\n  const farN = Math.round(total * 0.55), nearN = total - farN;\n  for (const pair of hosts) {\n    const win = pair[0], W = pair[1][2], H = pair[1][3];\n    const box = cls(\"UIView\").alloc().initWithFrame_([0, 0, W, H]);\n    box.setUserInteractionEnabled_(false);\n    box.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    try { box.setClipsToBounds_(true); } catch (e) { }\n    box.setHidden_(!on);\n    win.addSubview_(box);\n    const far = makeSheet(W, H, color, tilt, farN, 0.18, 0.36, 24, 38, 1.2, -H * 0.35);\n    far.speed = 7 * speedPref;\n    box.addSubview_(far.v);\n    const near = makeSheet(W, H, color, tilt, nearN, 0.32, 0.55, 38, 58, 1.8, -H * 0.75);\n    near.speed = 12.5 * speedPref;\n    box.addSubview_(near.v);\n    const flash = cls(\"UIView\").alloc().initWithFrame_([0, 0, W, H]);\n    flash.setBackgroundColor_(cls(\"UIColor\").whiteColor());\n    flash.setAlpha_(0);\n    flash.setUserInteractionEnabled_(false);\n    box.addSubview_(flash); // added last, so it sits over the rain\n    layers.push({ box: box, sheets: [far, near], flash: flash, W: W, H: H });\n  }\n  log(\"Thunderstorm:\", total, \"streaks x\", layers.length, \"Home Screen(s)\", lastSig);\n  return true;\n}\n\nsetup();\n\nevery(DT, () => {\n  ticks++;\n  if (!layers.length) { if (ticks % 50 === 0) setup(); return; }\n  if (ticks % 50 === 0) {\n    const hosts = homeHosts();\n    if (!hosts.length || signature(hosts) !== lastSig) { setup(); return; }\n  }\n  if (!on) return;\n  for (const L of layers) {\n    for (const sh of L.sheets) {\n      sh.y += sh.speed * DT;\n      if (sh.y >= 0) sh.y -= L.H;\n      sh.v.setFrame_([0, sh.y, L.W, 2 * L.H]);\n    }\n  }\n  const freq = num(\"lightning\", 50);\n  if (freq > 0) {\n    if (flashSteps) {\n      const step = flashSteps[0];\n      for (const L of layers) L.flash.setAlpha_(step[0]);\n      step[1] -= DT;\n      if (step[1] <= 0) {\n        flashSteps.shift();\n        if (!flashSteps.length) { flashSteps = null; for (const L of layers) L.flash.setAlpha_(0); }\n      }\n    } else {\n      flashWait -= DT;\n      if (flashWait <= 0) {\n        flashSteps = newFlashPattern();\n        flashWait = (18 - freq * 0.15) * (0.5 + Math.random());\n      }\n    }\n  } else if (flashSteps) {\n    flashSteps = null;\n    for (const L of layers) L.flash.setAlpha_(0);\n  }\n});\n\nonSwitch(state => { on = state; for (const L of layers) L.box.setHidden_(!on); });\nonPrefs(() => { if (tuneKey() !== lastTune) setup(); });\n"
+}
