@@ -27,12 +27,12 @@
   {
    "id": "shinrai.weatherprobe",
    "name": "WeatherProbe",
-   "version": "1.1",
+   "version": "1.2",
    "author": "Lucy",
-   "description": "Diagnostic round 2: round 1 found Apple's old weather view is gone in iOS 27, but the GPU particle engine (CAEmitterLayer) is reachable. This tests the two risky calls an emitter rain needs: a streak image and a cell array. Read the jinsb log after switching it on.",
+   "description": "Visible emitter test: v1.6 built clean but no rain showed. Switch this ON and look at the Home Screen — red squares should drift from the centre, green squares should fall from the top. Screenshot what you see (or don't) plus the log.",
    "section": "Diagnostics",
-   "file": "packages/shinrai.weatherprobe-1.1.json",
-   "sha256": "2a82c352db55b819684a72a97cb84d0253ab2d249f07b9abfdc704d56e30a9e0"
+   "file": "packages/shinrai.weatherprobe-1.2.json",
+   "sha256": "464880b051ad6b31077d7356b88cb5f615f49597fef2c096586abf6d7e7681a4"
   }
  ],
  "icon": "icon.png"
