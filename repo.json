@@ -1,0 +1,29 @@
+{
+ "name": "Shinrai Weather",
+ "description": "Rain and thunderstorm effects for the Home Screen, made by Lucy for Tekyji.",
+ "packages": [
+  {
+   "id": "shinrai.rain",
+   "name": "Rain",
+   "version": "1.0",
+   "author": "Lucy",
+   "description": "Rain falling over the Home Screen, with wind. Made for Tekyji's Duo.",
+   "section": "Home Screen",
+   "file": "packages/shinrai.rain-1.0.json",
+   "sha256": "3cc0974b0ddc2e1df8c260533bfa118e84d8d1f52a98d6c7cceae696a4f751e0",
+   "icon": "icons/shinrai.rain.png"
+  },
+  {
+   "id": "shinrai.thunderstorm",
+   "name": "Thunderstorm",
+   "version": "1.0",
+   "author": "Lucy",
+   "description": "Heavy rain with lightning over the Home Screen. Made for Tekyji's Duo.",
+   "section": "Home Screen",
+   "file": "packages/shinrai.thunderstorm-1.0.json",
+   "sha256": "c00adc6723dc31e3b38ac4bdc0813ca8de2f587078981e53f7ed54a18ef85d65",
+   "icon": "icons/shinrai.thunderstorm.png"
+  }
+ ],
+ "icon": "icon.png"
+}
