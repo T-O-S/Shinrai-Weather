@@ -1,0 +1,38 @@
+{
+ "id": "shinrai.rain",
+ "name": "Rain",
+ "version": "1.2",
+ "author": "Lucy",
+ "description": "Rain over the Home Screen in the style of the Apple Weather app: thin, fast, slanted streaks. Made for Tekyji's Duo.",
+ "section": "Home Screen",
+ "prefs": [
+  {
+   "default": 110,
+   "key": "count",
+   "kind": "slider",
+   "max": 200,
+   "min": 20,
+   "step": 10,
+   "title": "Raindrops"
+  },
+  {
+   "default": 70,
+   "key": "speed",
+   "kind": "slider",
+   "max": 100,
+   "min": 10,
+   "step": 5,
+   "title": "Fall speed"
+  },
+  {
+   "default": -10,
+   "key": "wind",
+   "kind": "slider",
+   "max": 60,
+   "min": -60,
+   "step": 5,
+   "title": "Wind"
+  }
+ ],
+ "script": "// Rain — rain over the Home Screen, in the style of the Apple\n// Weather app's rain: thin, fast, slightly slanted streaks.\n// By Lucy for Shinrai. v1.2\n// v1.2: the layer lives ONLY in the Home Screen's own window, found\n// through SBIconListView. (v1.1 painted on every large window and\n// followed you into apps and over the keyboard — never again.)\n// The size comes from that window's frame: full width, dock included.\n\nlet on = true;\nlet layer = null; // {box, drops, W, H}\nlet lastSig = \"\";\nlet lastTune = \"\";\nlet ticks = 0;\n\nfunction num(key, dflt) {\n  const v = Number(pref(key));\n  return isNaN(v) ? dflt : v;\n}\n\nfunction homeHost() {\n  const icons = views(\"SBIconListView\")[0];\n  if (!icons) return null;\n  try {\n    const w = icons.window();\n    if (w) { const f = w.frame(); if (f && f[2] > 100 && f[3] > 100) return [w, f]; }\n  } catch (e) { }\n  let v = icons, top = null;\n  for (let i = 0; i < 14; i++) {\n    let sv = null;\n    try { sv = v.superview(); } catch (e) { }\n    if (!sv) break;\n    top = sv; v = sv;\n  }\n  if (top) {\n    try { const f = top.frame(); if (f && f[2] > 100 && f[3] > 100) return [top, f]; } catch (e) { }\n  }\n  return null;\n}\n\nfunction tuneKey() { return [num(\"count\", 110), num(\"speed\", 70), num(\"wind\", -10)].join(\"/\"); }\n\nfunction makeDrop(W, H, color, tilt) {\n  const near = Math.random() < 0.35; // two depths, like the Weather app\n  const len = near ? 26 + Math.random() * 16 : 15 + Math.random() * 11;\n  const wdt = near ? 1.6 : 1.1;\n  const v = cls(\"UIView\").alloc().initWithFrame_([0, 0, wdt, len]);\n  v.setBackgroundColor_(color);\n  v.setAlpha_(near ? 0.30 + Math.random() * 0.20 : 0.15 + Math.random() * 0.17);\n  v.setUserInteractionEnabled_(false);\n  const c = Math.cos(tilt), s = Math.sin(tilt);\n  try { v.setTransform_([c, s, -s, c, 0, 0]); } catch (e) { }\n  return {\n    v: v,\n    x: Math.random() * (W + 80) - 40,\n    y: Math.random() * H,\n    len: len,\n    w: wdt,\n    spd: 0.75 + Math.random() * 0.55\n  };\n}\n\nfunction setup() {\n  const host = homeHost();\n  if (!host) { layer = null; lastSig = \"\"; return false; }\n  if (layer) { try { layer.box.removeFromSuperview(); } catch (e) { } layer = null; }\n  const win = host[0], W = host[1][2], H = host[1][3];\n  lastSig = W + \"x\" + H;\n  lastTune = tuneKey();\n  let color;\n  try { color = cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.72, 0.84, 1.0, 1.0); }\n  catch (e) { color = cls(\"UIColor\").whiteColor(); }\n  const speed = num(\"speed\", 70) / 25;\n  const dx = num(\"wind\", -10) * 0.06 * speed;\n  const tilt = Math.atan2(-dx, 14 * speed); // the streak leans the way it falls\n  const box = cls(\"UIView\").alloc().initWithFrame_([0, 0, W, H]);\n  box.setUserInteractionEnabled_(false);\n  box.setBackgroundColor_(cls(\"UIColor\").clearColor());\n  box.setHidden_(!on);\n  win.addSubview_(box);\n  const n = Math.round(num(\"count\", 110));\n  const drops = [];\n  for (let i = 0; i < n; i++) {\n    const d = makeDrop(W, H, color, tilt);\n    box.addSubview_(d.v);\n    drops.push(d);\n  }\n  layer = { box: box, drops: drops, W: W, H: H };\n  log(\"Rain:\", n, \"drops on the Home Screen\", lastSig);\n  return true;\n}\n\nsetup();\n\nevery(0.04, () => {\n  ticks++;\n  if (!layer) { if (ticks % 25 === 0) setup(); return; }\n  if (ticks % 25 === 0) { // once a second: folded or unfolded since?\n    const host = homeHost();\n    if (!host || host[1][2] + \"x\" + host[1][3] !== lastSig) { setup(); return; }\n  }\n  if (!on) return;\n  const speed = num(\"speed\", 70) / 25;\n  const dx = num(\"wind\", -10) * 0.06 * speed;\n  for (const d of layer.drops) {\n    d.y += speed * 14 * d.spd;\n    d.x += dx * d.spd;\n    if (d.y > layer.H + 30) { d.y = -30 - Math.random() * 50; d.x = Math.random() * (layer.W + 120) - 60; }\n    if (d.x < -50) d.x += layer.W + 100; else if (d.x > layer.W + 50) d.x -= layer.W + 100;\n    d.v.setFrame_([d.x, d.y, d.w, d.len]);\n  }\n});\n\nonSwitch(state => { on = state; if (layer) layer.box.setHidden_(!on); });\nonPrefs(() => { if (tuneKey() !== lastTune) setup(); });\n"
+}
