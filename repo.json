@@ -27,12 +27,12 @@
   {
    "id": "shinrai.weatherprobe",
    "name": "WeatherProbe",
-   "version": "1.3",
+   "version": "1.4",
    "author": "Lucy",
-   "description": "UIImageView test: Core Animation objects attach but never draw through this bridge. This tests the last native route — a UIImageView cycling image frames by itself. Switch ON and look at the Home Screen centre: one square should cycle colours, one stays red.",
+   "description": "Values + KVC + wallpaper placement: reads back the emitter's actual numbers, builds one emitter through KVC instead of direct setters, and tries Aura's trick of placing one in the wallpaper layer behind the icons. Red/green/blue falling squares name the winner.",
    "section": "Diagnostics",
-   "file": "packages/shinrai.weatherprobe-1.3.json",
-   "sha256": "a8a4f5a86d31d95be01e45566a07be7044cead72f0faed2ca389cb0ecad2e21d"
+   "file": "packages/shinrai.weatherprobe-1.4.json",
+   "sha256": "efabaf9e6a433b58ae9d7fa869c2e5f5901ec3c92d412a49843c90800a319379"
   }
  ],
  "icon": "icon.png"
